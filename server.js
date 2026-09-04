@@ -49,7 +49,9 @@ app.use(session({
   }),
   resave: false,
   saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: 'lax', secure: PROD, maxAge: 12 * 60 * 60 * 1000 },
+  // 'auto' = Secure whenever the request arrived over HTTPS (nginx sets
+  // X-Forwarded-Proto), plain otherwise, so an SSH tunnel to the port still works.
+  cookie: { httpOnly: true, sameSite: 'lax', secure: 'auto', maxAge: 12 * 60 * 60 * 1000 },
 }));
 
 app.use('/engine', express.static(path.join(__dirname, 'public', 'engine'), { maxAge: '1h' }));

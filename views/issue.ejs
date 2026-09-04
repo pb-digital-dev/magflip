@@ -63,6 +63,7 @@
   <label class="check"><input type="checkbox" name="spreads" <%= opts.spreads ? 'checked' : '' %>> Show two-page spreads on wide screens</label>
   <label class="check"><input type="checkbox" name="download" <%= opts.download ? 'checked' : '' %>> Let readers download the PDF</label>
   <label class="check"><input type="checkbox" name="noindex" <%= opts.noindex ? 'checked' : '' %>> Tell search engines not to index the exported issue</label>
+  <label class="check"><input type="checkbox" name="ocr" <%= opts.ocr ? 'checked' : '' %>> Read the pages with OCR when the PDF has no text layer (takes effect on reprocess)</label>
   <label>Accent color <input type="color" name="brandColor" value="<%= opts.brandColor %>"></label>
 
   <h2>Export</h2>

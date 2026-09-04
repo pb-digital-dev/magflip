@@ -30,7 +30,7 @@ links (`#p=12`), fullscreen, copy-link, optional PDF download.
 ```
 cp .env.example .env    # fill in DB + SESSION_SECRET + DATA_DIR (+ ADMIN_* for first boot)
 npm install
-npm start               # 127.0.0.1:3012
+npm start               # 127.0.0.1:3013
 ```
 
 Needs `pdfinfo`, `pdftocairo`, `pdftotext` (Debian: `apt install poppler-utils`).
@@ -40,7 +40,7 @@ The schema is applied automatically on boot. The first admin is created from
 ## Deploying on the TMS box
 
 `/var/www/magflip` (git pull as root, runs as www-data), `magflip.service`, env in
-`/etc/magflip.env`, nginx vhost `magflip.taylormadesites.net` -> 127.0.0.1:3012.
+`/etc/magflip.env`, nginx vhost `magflip.taylormadesites.net` -> 127.0.0.1:3013.
 The host is noindex/nofollow everywhere (header, meta, robots.txt).
 
 ## Engine contract (manifest v1)

@@ -185,6 +185,7 @@ router.post('/issues/:id', async (req, res, next) => {
       brandColor: req.body.brandColor,
       spreads: !!req.body.spreads,
       noindex: !!req.body.noindex,
+      ocr: !!req.body.ocr,
       engine: req.body.engine === 'shared' ? 'shared' : 'bundled',
       guard: req.body.guard_afq ? manifestLib.AFQ_GUARD : String(req.body.guard_custom || '').trim(),
     };
