@@ -1,0 +1,26 @@
+{
+  "name": "magflip",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MagFlip - turns a magazine PDF into a self-hosted flipbook. One shared engine runs every issue.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check lib/db.js && node --check lib/auth.js && node --check lib/jobs.js && node --check lib/ingest.js && node --check lib/manifest.js && node --check lib/export.js && node --check lib/reader-html.js && node --check lib/slug.js && node --check routes/admin.js && node --check routes/reader.js && node --check public/engine/v1/magflip.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "archiver": "^7.0.1",
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.5",
+    "ejs": "^3.1.10",
+    "express": "^4.19.2",
+    "express-mysql-session": "^3.0.3",
+    "express-rate-limit": "^8.0.0",
+    "express-session": "^1.18.0",
+    "multer": "^1.4.5-lts.1",
+    "mysql2": "^3.11.0",
+    "pdfjs-dist": "^4.10.38",
+    "sharp": "^0.33.5"
+  }
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title><%= title %> · MagFlip</title>
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/admin"><span class="brand-mark">M</span> MagFlip</a>
+  <% if (user) { %>
+  <nav class="topnav">
+    <a href="/admin">Issues</a>
+    <a href="/admin/issues/new" class="btn btn-sm">+ New issue</a>
+    <a href="/admin/settings"><%= user.name || 'Settings' %></a>
+    <form method="post" action="/admin/logout" class="inline"><button class="linklike" type="submit">Sign out</button></form>
+  </nav>
+  <% } %>
+</header>
+<main class="wrap">
+<% if (typeof flash !== 'undefined' && flash) { %>
+  <div class="flash flash-<%= flash.type %>"><%= flash.msg %></div>
+<% } %>

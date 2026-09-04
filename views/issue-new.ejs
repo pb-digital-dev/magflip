@@ -1,0 +1,75 @@
+<%- include('partials/head') %>
+<div class="pagehead"><h1>New issue</h1></div>
+<form class="card" method="post" action="/admin/issues" enctype="multipart/form-data" id="newform">
+  <div class="dropzone" id="drop">
+    <input type="file" name="pdf" id="pdf" accept="application/pdf,.pdf" required>
+    <div class="dz-text"><strong>Choose the issue PDF</strong> or drop it here<br><span class="muted">Up to 800 MB. The export from InDesign works as-is.</span></div>
+    <div class="dz-file" id="dzfile"></div>
+  </div>
+
+  <div class="cols">
+    <label>Title <input type="text" name="title" id="title" placeholder="AFM Quarterly Vol 4 Winter 2025"></label>
+    <label>Publication <input type="text" name="publication" value="AFM Quarterly"></label>
+  </div>
+  <div class="cols cols-3">
+    <label>Volume <input type="text" name="volume" id="volume" placeholder="4"></label>
+    <label>Number <input type="text" name="number" placeholder="optional"></label>
+    <label>Issue date <input type="date" name="issue_date" id="issue_date"></label>
+  </div>
+  <label>Folder name <input type="text" name="slug" id="slug" placeholder="auto, e.g. Vol4-2025"><span class="hint">This becomes the export folder, e.g. /flipbooks/<b>Vol4-2025</b>/. Letters, numbers and dashes.</span></label>
+  <label>Description <textarea name="description" rows="2" placeholder="optional, used for the page description"></textarea></label>
+
+  <fieldset>
+    <legend>Reader options</legend>
+    <label class="check"><input type="checkbox" name="download"> Let readers download the PDF</label>
+    <label class="check"><input type="checkbox" name="noindex" checked> Tell search engines not to index the exported issue</label>
+    <label>Accent color <input type="color" name="brandColor" value="#d6a419"></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Export</legend>
+    <label class="check"><input type="radio" name="engine" value="bundled" checked> Self-contained folder (engine copied into each issue)</label>
+    <label class="check"><input type="radio" name="engine" value="shared"> Shared engine (issue folders load <code>../magflip-engine/v1/</code>, one copy for every issue)</label>
+    <label class="check"><input type="checkbox" name="guard_afq" checked> AFQ subscriber gate: prefix <code>index.php</code> with <code><%= afqGuard %></code></label>
+  </fieldset>
+
+  <div class="actions">
+    <button class="btn btn-primary" type="submit" id="submit">Upload and process</button>
+    <a class="btn" href="/admin">Cancel</a>
+  </div>
+  <div class="progress" id="upprog" hidden><div class="bar"><span id="upbar"></span></div><div class="muted" id="uptext">Uploading…</div></div>
+</form>
+<script>
+(function () {
+  var pdf = document.getElementById('pdf'), dz = document.getElementById('drop'), out = document.getElementById('dzfile');
+  var title = document.getElementById('title'), vol = document.getElementById('volume'), date = document.getElementById('issue_date'), slug = document.getElementById('slug');
+  function show() {
+    var f = pdf.files && pdf.files[0];
+    out.textContent = f ? f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)' : '';
+    if (f && !title.value) {
+      var name = f.name.replace(/\.pdf$/i, '').replace(/\(HD\)|\[.*?\]/g, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
+      title.value = name;
+      var m = name.match(/vol\.?\s*(\d+)/i); if (m && !vol.value) vol.value = m[1];
+      var y = name.match(/(20\d\d)/); if (y && !date.value) date.value = y[1] + '-01-01';
+    }
+  }
+  pdf.addEventListener('change', show);
+  ['dragenter', 'dragover'].forEach(function (ev) { dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.remove('over'); }); });
+  dz.addEventListener('drop', function (e) { if (e.dataTransfer.files.length) { pdf.files = e.dataTransfer.files; show(); } });
+
+  // Upload with progress, then follow the redirect the server sends.
+  var form = document.getElementById('newform');
+  form.addEventListener('submit', function (e) {
+    if (!window.XMLHttpRequest || !pdf.files.length) return;
+    e.preventDefault();
+    var xhr = new XMLHttpRequest(), prog = document.getElementById('upprog'), bar = document.getElementById('upbar'), txt = document.getElementById('uptext');
+    document.getElementById('submit').disabled = true; prog.hidden = false;
+    xhr.upload.addEventListener('progress', function (ev) { if (ev.lengthComputable) { var p = Math.round(ev.loaded / ev.total * 100); bar.style.width = p + '%'; txt.textContent = 'Uploading… ' + p + '%'; } });
+    xhr.addEventListener('load', function () { if (xhr.responseURL) location.href = xhr.responseURL; else location.href = '/admin'; });
+    xhr.addEventListener('error', function () { txt.textContent = 'Upload failed. Try again.'; document.getElementById('submit').disabled = false; });
+    xhr.open('POST', form.action); xhr.send(new FormData(form));
+  });
+})();
+</script>
+<%- include('partials/foot') %>

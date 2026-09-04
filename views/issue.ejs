@@ -1,0 +1,126 @@
+<%- include('partials/head') %>
+<div class="pagehead">
+  <div>
+    <a class="crumb" href="/admin">← Issues</a>
+    <h1><%= issue.title %></h1>
+    <div class="sub mono"><%= issue.slug %> · <%= issue.pdf_name %> · <%= fmtBytes(issue.pdf_bytes) %></div>
+  </div>
+  <div class="actions">
+    <% if (issue.status === 'ready') { %>
+      <a class="btn" href="/read/<%= issue.slug %>/" target="_blank" rel="noopener">Preview reader ↗</a>
+      <a class="btn btn-primary" href="/admin/issues/<%= issue.id %>/export.zip">Export folder (.zip)</a>
+    <% } %>
+  </div>
+</div>
+
+<div class="status-card card" id="status" data-status="<%= issue.status %>">
+  <% if (issue.status === 'ready') { %>
+    <div class="status-row">
+      <img class="cover-thumb" src="/issues/<%= issue.slug %>/cover.jpg?v=<%= Date.parse(issue.processed_at || issue.updated_at) || 0 %>" alt="">
+      <div>
+        <span class="pill pill-ready">ready</span>
+        <div class="stats">
+          <div><b><%= issue.page_count %></b> pages</div>
+          <div><b><%= Number(issue.page_width).toFixed(0) %> × <%= Number(issue.page_height).toFixed(0) %></b> pt</div>
+          <div><b><%= stats.links %></b> link hotspots</div>
+          <div><b><%= stats.text_pages %></b> searchable pages</div>
+          <div><b><%= tocCount %></b> contents entries</div>
+        </div>
+        <div class="muted">Processed <%= issue.processed_at %> UTC · <a href="/admin/issues/<%= issue.id %>/log" target="_blank">processing log</a></div>
+      </div>
+    </div>
+  <% } else if (issue.status === 'error') { %>
+    <span class="pill pill-error">error</span>
+    <p class="err"><%= issue.error || (job && job.step) || 'Processing failed.' %></p>
+    <p><a href="/admin/issues/<%= issue.id %>/log" target="_blank">See the processing log</a></p>
+  <% } else { %>
+    <span class="pill pill-processing" id="pill"><%= issue.status === 'processing' ? 'processing' : 'queued' %></span>
+    <div class="progress"><div class="bar"><span id="bar" style="width:<%= job ? job.progress : 0 %>%"></span></div><div class="muted" id="step"><%= job ? (job.step || 'Waiting…') : 'Waiting for the queue…' %></div></div>
+  <% } %>
+</div>
+
+<div class="two">
+<form class="card" method="post" action="/admin/issues/<%= issue.id %>">
+  <h2>Details</h2>
+  <div class="cols">
+    <label>Title <input type="text" name="title" value="<%= issue.title %>" required></label>
+    <label>Publication <input type="text" name="publication" value="<%= issue.publication %>"></label>
+  </div>
+  <div class="cols cols-3">
+    <label>Volume <input type="text" name="volume" value="<%= issue.volume %>"></label>
+    <label>Number <input type="text" name="number" value="<%= issue.number %>"></label>
+    <label>Issue date <input type="date" name="issue_date" value="<%= issue.issue_date || '' %>"></label>
+  </div>
+  <label>Folder name <input type="text" name="slug" value="<%= issue.slug %>"><span class="hint">Renaming moves the files; the preview and export URLs change with it.</span></label>
+  <label>Description <textarea name="description" rows="2"><%= issue.description || '' %></textarea></label>
+
+  <h2>Contents</h2>
+  <label>One entry per line as <code>page | title</code>. Seeded from the PDF's bookmarks when it has any.
+    <textarea name="toc" rows="10" class="mono" placeholder="3 | From the Editor&#10;6 | Game Planning Week by Week"><%= tocText %></textarea>
+  </label>
+
+  <h2>Reader options</h2>
+  <label class="check"><input type="checkbox" name="spreads" <%= opts.spreads ? 'checked' : '' %>> Show two-page spreads on wide screens</label>
+  <label class="check"><input type="checkbox" name="download" <%= opts.download ? 'checked' : '' %>> Let readers download the PDF</label>
+  <label class="check"><input type="checkbox" name="noindex" <%= opts.noindex ? 'checked' : '' %>> Tell search engines not to index the exported issue</label>
+  <label>Accent color <input type="color" name="brandColor" value="<%= opts.brandColor %>"></label>
+
+  <h2>Export</h2>
+  <label class="check"><input type="radio" name="engine" value="bundled" <%= opts.engine !== 'shared' ? 'checked' : '' %>> Self-contained folder (engine copied in)</label>
+  <label class="check"><input type="radio" name="engine" value="shared" <%= opts.engine === 'shared' ? 'checked' : '' %>> Shared engine at <code>../magflip-engine/v1/</code></label>
+  <label class="check"><input type="checkbox" name="guard_afq" <%= opts.guard === afqGuard ? 'checked' : '' %>> AFQ subscriber gate (<code>index.php</code> with the guard line, no <code>index.html</code>)</label>
+  <label>Custom PHP guard line (used when the AFQ box is off)
+    <input type="text" name="guard_custom" class="mono" value="<%= opts.guard && opts.guard !== afqGuard ? opts.guard : '' %>" placeholder="<?php require '/path/to/gate.php'; ?>">
+  </label>
+
+  <div class="actions">
+    <button class="btn btn-primary" type="submit">Save</button>
+  </div>
+</form>
+
+<div class="side">
+  <div class="card">
+    <h2>Deploying to AFQ</h2>
+    <ol class="steps">
+      <li>Export the folder and unzip it into <code>/flipbooks/</code> on the AFQ server so you have <code>/flipbooks/<%= issue.slug %>/</code>.</li>
+      <li><% if (opts.engine === 'shared') { %>Make sure <code>/flipbooks/magflip-engine/v1/</code> exists (download the engine bundle once from the Issues page).<% } else { %>Nothing else to copy: the engine is inside the folder.<% } %></li>
+      <li>Add the issue date to <code>flipbook-issues.php</code>: <code>'<%= issue.issue_date || 'YYYY-MM-DD' %>' => '<%= issue.slug %>'</code></li>
+      <li>The TOC page finds the cover at <code>files/shot.jpg</code> and opens <code>index.php</code>, both included.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h2>Maintenance</h2>
+    <form method="post" action="/admin/issues/<%= issue.id %>/reprocess" class="inline">
+      <button class="btn" type="submit" <%= issue.status === 'processing' ? 'disabled' : '' %>>Reprocess from the PDF</button>
+    </form>
+    <p class="muted">Re-renders every page and rebuilds text, links and the manifest. Your typed contents and options are kept.</p>
+    <form method="post" action="/admin/issues/<%= issue.id %>/delete" class="inline" onsubmit="return confirm('Delete this issue and all its files?')">
+      <button class="btn btn-danger" type="submit" <%= issue.status === 'processing' ? 'disabled' : '' %>>Delete issue</button>
+    </form>
+  </div>
+  <% if (issue.status === 'ready') { %>
+  <div class="card">
+    <h2>Links</h2>
+    <p class="mono small">Preview: <a href="<%= baseUrl %>/read/<%= issue.slug %>/" target="_blank"><%= baseUrl %>/read/<%= issue.slug %>/</a></p>
+    <p class="mono small">Deep link to a page: <code>#p=12</code></p>
+  </div>
+  <% } %>
+</div>
+</div>
+
+<% if (issue.status === 'processing' || issue.status === 'uploaded') { %>
+<script>
+(function () {
+  var bar = document.getElementById('bar'), step = document.getElementById('step'), pill = document.getElementById('pill');
+  function poll() {
+    fetch('/admin/issues/<%= issue.id %>/status.json', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (s) {
+      if (s.status === 'ready' || s.status === 'error') { location.reload(); return; }
+      if (s.job) { bar.style.width = s.job.progress + '%'; step.textContent = s.job.step || 'Working…'; pill.textContent = s.status; }
+      setTimeout(poll, 2000);
+    }).catch(function () { setTimeout(poll, 4000); });
+  }
+  setTimeout(poll, 1500);
+})();
+</script>
+<% } %>
+<%- include('partials/foot') %>

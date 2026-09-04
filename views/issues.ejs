@@ -1,0 +1,38 @@
+<%- include('partials/head') %>
+<div class="pagehead">
+  <h1>Issues</h1>
+  <div class="actions">
+    <a class="btn" href="/admin/engine.zip" title="One copy of the engine to place beside shared-mode exports">Engine bundle</a>
+    <a class="btn btn-primary" href="/admin/issues/new">+ New issue</a>
+  </div>
+</div>
+
+<% if (!issues.length) { %>
+  <div class="card empty">
+    <p>No issues yet. Upload a magazine PDF and MagFlip will turn it into a flipbook.</p>
+    <a class="btn btn-primary" href="/admin/issues/new">Upload the first PDF</a>
+  </div>
+<% } else { %>
+<div class="grid">
+  <% for (const i of issues) { %>
+    <a class="issue-card" href="/admin/issues/<%= i.id %>">
+      <div class="cover">
+        <% if (i.status === 'ready') { %>
+          <img src="/issues/<%= i.slug %>/cover.jpg" alt="">
+        <% } else { %>
+          <div class="cover-empty"><%= i.status === 'processing' ? 'Processing…' : (i.status === 'error' ? 'Error' : 'Queued') %></div>
+        <% } %>
+      </div>
+      <div class="meta">
+        <div class="title"><%= i.title %></div>
+        <div class="sub">
+          <%= i.issue_date || '' %><% if (i.volume) { %> · Vol <%= i.volume %><% } %><% if (i.number) { %> No. <%= i.number %><% } %>
+        </div>
+        <div class="sub mono"><%= i.slug %> · <%= i.page_count ? i.page_count + ' pages' : fmtBytes(i.pdf_bytes) %></div>
+        <span class="pill pill-<%= i.status %>"><%= i.status %><% if (i.status === 'processing' && i.job_progress != null) { %> <%= i.job_progress %>%<% } %></span>
+      </div>
+    </a>
+  <% } %>
+</div>
+<% } %>
+<%- include('partials/foot') %>
