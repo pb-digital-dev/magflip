@@ -17,10 +17,11 @@ async function readyIssue(slug) {
   return issue;
 }
 
-router.get('/read/:slug', (req, res) => res.redirect(301, `/read/${encodeURIComponent(req.params.slug)}/`));
-
-router.get('/read/:slug/', async (req, res, next) => {
+// Express matches "/read/:slug" with or without a trailing slash, so one route
+// handles both: add the slash (relative asset URLs depend on it), then render.
+router.get('/read/:slug', async (req, res, next) => {
   try {
+    if (!req.path.endsWith('/')) return res.redirect(301, `/read/${encodeURIComponent(req.params.slug)}/`);
     const issue = await readyIssue(req.params.slug);
     if (!issue) return res.status(404).type('text').send('No such issue');
     const opts = manifestLib.normalizeOptions(db.json(issue.options, {}));
