@@ -188,6 +188,9 @@ router.post('/issues/:id', async (req, res, next) => {
       ocr: !!req.body.ocr,
       engine: req.body.engine === 'shared' ? 'shared' : 'bundled',
       guard: req.body.guard_afq ? manifestLib.AFQ_GUARD : String(req.body.guard_custom || '').trim(),
+      logo: String(req.body.logo || '').trim(),
+      brandUrl: String(req.body.brand_url || '').trim(),
+      brandTitle: String(req.body.brand_title || '').trim(),
     };
     const toc = parseToc(req.body.toc);
 

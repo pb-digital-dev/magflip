@@ -66,6 +66,14 @@
   <label class="check"><input type="checkbox" name="ocr" <%= opts.ocr ? 'checked' : '' %>> Read the pages with OCR when the PDF has no text layer (takes effect on reprocess)</label>
   <label>Accent color <input type="color" name="brandColor" value="<%= opts.brandColor %>"></label>
 
+  <h2>Brand link (top-left of the reader)</h2>
+  <label>Logo image — an absolute URL (https://…/logo.png) or a file name placed in this issue's folder
+    <input type="text" name="logo" value="<%= opts.logo || '' %>" placeholder="https://americanfootballquarterly.com/logos/afq-logo-white.png"></label>
+  <label>Logo links to — opens in the same tab (readers usually arrive in a new tab from the site)
+    <input type="text" name="brand_url" value="<%= opts.brandUrl || '' %>" placeholder="https://americanfootballquarterly.com/issue-toc.php"></label>
+  <label>Link title / alt text
+    <input type="text" name="brand_title" value="<%= opts.brandTitle || '' %>" placeholder="Back to all issues"></label>
+
   <h2>Export</h2>
   <label class="check"><input type="radio" name="engine" value="bundled" <%= opts.engine !== 'shared' ? 'checked' : '' %>> Self-contained folder (engine copied in)</label>
   <label class="check"><input type="radio" name="engine" value="shared" <%= opts.engine === 'shared' ? 'checked' : '' %>> Shared engine at <code>../magflip-engine/v1/</code></label>

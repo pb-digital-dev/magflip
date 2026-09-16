@@ -174,7 +174,13 @@
     document.title = m.title || document.title;
     el.title.textContent = m.title || '';
     if (o.brandColor && !this.opts.accent) this.root.style.setProperty('--mf-accent', o.brandColor);
-    if (o.logo) el.brand.appendChild(h('img', { src: this.base + o.logo, alt: m.publication || '' }));
+    if (o.logo) {
+      var logoSrc = /^https?:\/\//i.test(o.logo) ? o.logo : this.base + o.logo;
+      var logoImg = h('img', { src: logoSrc, alt: o.brandTitle || m.publication || '' });
+      // Brand link navigates THIS tab (the reader is usually opened from the
+      // site in a new tab, so "back to the site" should not open another).
+      el.brand.appendChild(o.brandUrl ? h('a', { class: 'mf-brand-link', href: o.brandUrl, title: o.brandTitle || 'Back to the site' }, logoImg) : logoImg);
+    }
     el.pageCount.textContent = '/ ' + m.pageCount;
     if (o.download) { el.btnDownload.href = this.base + o.download; el.btnDownload.hidden = false; }
     var p1 = m.pages[0];
