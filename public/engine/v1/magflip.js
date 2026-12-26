@@ -47,6 +47,11 @@
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  // Hotspots that open INSIDE the reader (a video page, an order form) instead of a new tab: a link whose
+  // URL carries the fragment #mf-popup (set in InDesign, survives the PDF -> ingest path) or a hand-written
+  // pages.links entry with popup:true. The target page must allow framing by the reader's host.
+  function isPopup(l) { return !!l && (l.popup === true || (typeof l.url === 'string' && l.url.indexOf('#mf-popup') !== -1)); }
+  function popupUrl(l) { return String(l.url).replace('#mf-popup', ''); }
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function MagFlip(root, opts) {
@@ -134,6 +139,14 @@
         btn('close', 'Close zoom', function () { self.closeZoom(); })),
       el.zoomScroll);
 
+    el.popupTitle = h('span', { class: 'mf-popup-title' });
+    el.popupOpen = h('a', { class: 'mf-btn', target: '_blank', rel: 'noopener', 'aria-label': 'Open in a new tab', title: 'Open in a new tab', html: ICON.link });
+    el.popupClose = btn('close', 'Close', function () { self.closePopup(); });
+    el.popupFrame = h('iframe', { class: 'mf-popup-frame', title: 'Embedded page', allow: 'autoplay; fullscreen; picture-in-picture', allowfullscreen: '', referrerpolicy: 'strict-origin-when-cross-origin' });
+    el.popup = h('div', { class: 'mf-popup', hidden: '', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Embedded page' },
+      h('div', { class: 'mf-popup-tools' }, el.popupTitle, el.popupOpen, el.popupClose),
+      h('div', { class: 'mf-popup-body', onclick: function (e) { if (e.target === e.currentTarget) self.closePopup(); } }, el.popupFrame));
+
     el.loader = h('div', { class: 'mf-loader' }, h('div', { class: 'mf-spinner' }));
     el.toast = h('div', { class: 'mf-toast', role: 'status' });
 
@@ -144,6 +157,7 @@
     root.appendChild(el.tocPanel);
     root.appendChild(el.searchPanel);
     root.appendChild(el.zoom);
+    root.appendChild(el.popup);
     root.appendChild(el.toast);
     root.appendChild(el.loader);
     this.bindEvents();
@@ -254,7 +268,8 @@
     var links = h('div', { class: 'mf-links' });
     (p.links || []).forEach(function (l) {
       var a;
-      if (l.url) a = h('a', { class: 'mf-link', href: l.url, target: '_blank', rel: 'noopener', title: l.url, 'aria-label': 'Open ' + l.url });
+      if (l.url && isPopup(l)) a = h('button', { type: 'button', class: 'mf-link mf-link-popup', title: l.title || 'Play video', 'aria-label': l.title || 'Play video', onclick: function (e) { e.stopPropagation(); self.openPopup(l); } });
+      else if (l.url) a = h('a', { class: 'mf-link', href: l.url, target: '_blank', rel: 'noopener', title: l.url, 'aria-label': 'Open ' + l.url });
       else a = h('button', { type: 'button', class: 'mf-link', title: 'Go to page ' + l.page, 'aria-label': 'Go to page ' + l.page, onclick: function (e) { e.stopPropagation(); self.goToPage(l.page); } });
       a.style.left = (l.x * 100) + '%'; a.style.top = (l.y * 100) + '%';
       a.style.width = (l.w * 100) + '%'; a.style.height = (l.h * 100) + '%';
@@ -458,6 +473,24 @@
     this.root.classList.remove('mf-zooming');
     this.el.zoomInner.innerHTML = '';
   };
+  // ---------- popup: a page (video, order form) shown inside the reader ----------
+  MagFlip.prototype.openPopup = function (l) {
+    var url = popupUrl(l), el = this.el, host = url;
+    try { host = new URL(url, location.href).host; } catch (e) { /* keep the url as the title */ }
+    el.popupTitle.textContent = l.title || host;
+    el.popupOpen.href = url;
+    el.popupFrame.src = url;
+    el.popup.hidden = false;
+    this.root.classList.add('mf-popup-open');
+    el.popupClose.focus();
+  };
+  MagFlip.prototype.closePopup = function () {
+    var el = this.el;
+    if (el.popup.hidden) return;
+    el.popupFrame.src = 'about:blank';
+    el.popup.hidden = true;
+    this.root.classList.remove('mf-popup-open');
+  };
   MagFlip.prototype.fillZoom = function () {
     var self = this, inner = this.el.zoomInner, v = this.views[this.view];
     inner.innerHTML = '';
@@ -512,6 +545,7 @@
       if (!self.m) return;
       var t = e.target, tag = t && t.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || (t && t.isContentEditable)) { if (e.key === 'Escape') t.blur(); return; }
+      if (!el.popup.hidden) { if (e.key === 'Escape') self.closePopup(); return; }
       var zooming = !el.zoom.hidden;
       switch (e.key) {
         case 'ArrowRight': case 'PageDown': case ' ': e.preventDefault(); self.next(); if (zooming) self.fillZoom(); break;

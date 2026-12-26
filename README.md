@@ -22,8 +22,9 @@ export             <slug>/ folder as a zip: index.html or index.php (PHP guard),
 
 Reader features (v1): two-page spreads with a 3D page turn (single page + slide on
 phones), keyboard/swipe/edge navigation, thumbnails, contents panel, full-text search,
-zoom with pan and pinch, link hotspots from the PDF (web links and go-to-page), deep
-links (`#p=12`), fullscreen, copy-link, optional PDF download.
+zoom with pan and pinch, link hotspots from the PDF (web links, go-to-page, and popup links
+that open a page such as a video inside the reader), deep links (`#p=12`), fullscreen, copy-link,
+optional PDF download.
 
 ## Running it
 
@@ -55,5 +56,12 @@ The host is noindex/nofollow everywhere (header, meta, robots.txt).
                "links": [ { "x": 0.1, "y": 0.2, "w": 0.3, "h": 0.05, "url": "https://..." },
                           { "x": 0.5, "y": 0.9, "w": 0.2, "h": 0.03, "page": 12 } ] } ] }
 ```
+
+Popup hotspots (engine 2026-12-26): a `url` that ends in `#mf-popup`, or a link with `popup: true`, renders as a
+button that opens the page in an iframe overlay inside the reader (title = host, open-in-new-tab, close, Escape;
+page keys are ignored while it is open). Set the fragment on the hyperlink in InDesign and it survives the
+PDF -> ingest path unchanged. The framed page must allow framing by the reader's host (no `X-Frame-Options`),
+and should be a compact view with its own call to action (e.g. `...?embed=1#mf-popup`). Issues bundle the engine
+at export, so an issue exported before this change keeps the old engine (its links still open in a new tab).
 
 All paths are relative to the manifest's own URL. Link boxes are fractions of the page.
